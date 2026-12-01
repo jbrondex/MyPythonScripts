@@ -60,8 +60,8 @@ if __name__ == "__main__":
     Df_zsRock = pd.read_csv(Pathroot.joinpath(Filename_zsRock), names=Col_Names, delim_whitespace=True)
     Df_zbed = pd.read_csv(Pathroot.joinpath(Filename_zbed), names=Col_Names, delim_whitespace=True)
     ###For the DEM of the glacier surface, name depends on considered year
-    #Pathrootzs = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Mai2026/1_Mesh/MESH{}/.'.format(Year))
-    Pathrootzs = Path('/home/brondexj/Documents/Expertises/Blatten/DEMs/.')
+    Pathrootzs = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/1_Mesh/MESH{}/.'.format(Year))
+    # Pathrootzs = Path('/home/brondexj/Documents/Expertises/Blatten/DEMs/.')
     if Year == 2025:
         Filename_zsGlacier = 'DEM_surf_2025_Reconstructed_FromAdrien_MJacquemart_Smoothed.dat' ##'DEM_surf_Corrected.dat'
     else:
