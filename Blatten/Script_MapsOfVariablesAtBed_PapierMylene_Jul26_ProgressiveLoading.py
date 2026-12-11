@@ -79,8 +79,10 @@ def Interpolate_field(df, field_name, x, y): ###Returned field interpolated from
 if __name__ == "__main__":
     #### SCRIPT PARAMETERS ###
     ### Parameter of Simulation of interest ###
-    Cvalue= 0.3
-    dcvalue = 5.0
+    Cvalue= 0.25
+    dcvalue = 7.0
+    h0value = 0.8 ##in m
+    Asvalue = 37000 ##in m a-1 MPa-n
     Year = '2025'
     StartSimuDay = 16 ####Day of May 2025 corresponding to simulation start
     SimuDuration = 15 ###Simu duration in days
@@ -179,12 +181,20 @@ if __name__ == "__main__":
         str_Cvalue = f"{int(Cvalue * 100):03d}"
 
     if dcvalue <1:
-        str_dcvalue = f"dc{int(dcvalue * 10):02d}m_"
+        str_dcvalue = f"dc{int(dcvalue * 10):02d}m"
     elif dcvalue.is_integer():
-        str_dcvalue = f"dc{int(dcvalue):01d}m_"
+        str_dcvalue = f"dc{int(dcvalue):01d}m"
     else:
         x, y =str(dcvalue).split(".")
-        str_dcvalue = f"dc{x}dot{y}m_"
+        str_dcvalue = f"dc{x}dot{y}m"
+    
+    str_Asvalue = f"As{int(Asvalue):05d}"
+    
+    if h0value < 1:
+        str_h0value = f"h0{int(round(h0value * 10)):02d}m"
+    else:
+        x, y = str(float(h0value)).split(".")
+        str_h0value = f"h0{x}dot{y}m"
 
     ####definition of time limits from simu parameters
     t0 = pd.Timestamp("2025-05-{} 00:00".format(StartSimuDay))
@@ -193,8 +203,8 @@ if __name__ == "__main__":
 
     ####NOW LOAD DATA CORRESPONDING TO PRONOSTIC RUNS WITH OVERLOAD
     if Year == '2025':
-        Pathroot = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/4_PRONO_PROGRESSIVELOAD_FS_NoGMLat/GlacierOut/.')
-        Filename = 'MyBirch_RS_C{}_{}tsp001d_Start16May_StopLoad23May_Stop31May__bed.dat'.format(str_Cvalue,str_dcvalue)
+        Pathroot = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/6_PRONO_PROGRESSIVELOAD_FS_NoGMLat_PARAMETERIZEDFRICTION/GlacierOut/.')
+        Filename = 'MyBirch_C{}_{}_{}_{}_Start16May_StopLoad23May_Stop31May__bed.dat'.format(str_Cvalue,str_dcvalue,str_h0value,str_Asvalue)
     else:
         Pathroot = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/4_PRONO_PROGRESSIVELOAD_FS_NoGMLat_{}/GlacierOut/.'.format(Year))
         Filename = 'MyBirch{}_RS_C{}_{}tsp001d_Start16May_StopLoad23May_Stop31May__bed.dat'.format(Year, str_Cvalue,str_dcvalue)
@@ -229,9 +239,9 @@ if __name__ == "__main__":
         ### Keep only these lines
         Df_wholebed_SpecDay=Df_wholebed_bed[Df_wholebed_bed['Date']==ExactDateOfInterest].copy()
         Df_wholebed_SpecDay_Prev=Df_wholebed_bed[Df_wholebed_bed['Date']==ExactDateOfInterest_Prev].copy()
-        ### At the moment of this script, there was a bug in the diagnostic of taub in Elmer. Force taub to zero at all floating nodes:
-        Df_wholebed_SpecDay.loc[Df_wholebed_SpecDay['GM'] < 0, 'taub'] = 0
-        Df_wholebed_SpecDay_Prev.loc[Df_wholebed_SpecDay_Prev['GM'] < 0, 'taub'] = 0
+        # ### At the moment of this script, there was a bug in the diagnostic of taub in Elmer. Force taub to zero at all floating nodes:
+        # Df_wholebed_SpecDay.loc[Df_wholebed_SpecDay['GM'] < 0, 'taub'] = 0
+        # Df_wholebed_SpecDay_Prev.loc[Df_wholebed_SpecDay_Prev['GM'] < 0, 'taub'] = 0
         ####RECOMPUTE BASAL VELOCITY####
         ###Calculate ub from velocity and normal vector
         ###Start by calculating un (should be zero but there is some residual)
@@ -312,10 +322,8 @@ if __name__ == "__main__":
                 cbar_ticks_Res=50
                 cbar_name = r'$\tau_\mathrm{b}$ [kPa]'
                 VarToMask = taub*1000
-                VarMasked = np.ma.masked_where(GM_mask, VarToMask)
-                CS1 = ax.contourf(Xbed/1000, Ybed/1000, VarMasked, levels=clevs, cmap=cmap, extend='both', alpha=0.7, antialiased=True,zorder=2)
-                # White + hatched filling where GM < 0
-                CS1_hatched = ax.contourf(Xbed / 1000,Ybed / 1000,GM_negative,levels=[0.5, 1.5],colors='lightgrey',zorder=20)
+                ### No masking of detached areas (GM<0) anymore: friction is not forced to zero there but modulated by max(0,(h0-h)/h0)
+                CS1 = ax.contourf(Xbed/1000, Ybed/1000, VarToMask, levels=clevs, cmap=cmap, extend='both', alpha=0.7, antialiased=True,zorder=2)
                 ### At floating areas (GM <0), make a contour
                 CS1_GLcontour = ax.contour(Xbed / 1000, Ybed / 1000, GM, levels=[-0.01], colors='black',linewidths=0.8, linestyles='-',zorder=21)
                 ### Highlight areas where taub is at upper bound
@@ -347,10 +355,8 @@ if __name__ == "__main__":
                 cbar_ticks_Res=0.2
                 cbar_name = r'$\theta$'
                 VarToMask = 1 - theta
-                VarMasked = np.ma.masked_where(GM_mask, VarToMask)
-                CS1 = ax.contourf(Xbed / 1000, Ybed / 1000, VarMasked, levels=clevs, cmap=cmap, extend='both', alpha=0.7,antialiased=True, zorder=2)
-                # White + hatched filling where GM < 0
-                CS1_hatched = ax.contourf(Xbed / 1000,Ybed / 1000,GM_negative,levels=[0.5, 1.5],colors='lightgrey',zorder=20)
+                ### No masking of detached areas (GM<0) anymore: friction is not forced to zero there but modulated by max(0,(h0-h)/h0)
+                CS1 = ax.contourf(Xbed / 1000, Ybed / 1000, VarToMask, levels=clevs, cmap=cmap, extend='both', alpha=0.7,antialiased=True, zorder=2)
                 ### At floating areas (GM <0), make a contour
                 CS1_GLcontour = ax.contour(Xbed / 1000, Ybed / 1000, GM, levels=[-0.01], colors='black',linewidths=0.8, linestyles='-',zorder=21)
                 ### Highlight areas where taub is at upper bound
@@ -416,10 +422,8 @@ if __name__ == "__main__":
                 cbar_ticks=[0, 0.01, 0.02, 0.1, 0.5, 1.0]
                 cbar_name = r'$\theta^{*} - \theta$'
                 VarToMask = ((1-theta_dagger) -(1 - theta))
-                VarMasked = np.ma.masked_where(GM_mask, VarToMask)
-                CS1 = ax.contourf(Xbed / 1000, Ybed / 1000, VarMasked , levels=clevs, cmap=cmap, norm = norm, extend='both', alpha=0.7,antialiased=True, zorder=2)
-                # White + hatched filling where GM < 0
-                CS1_hatched = ax.contourf(Xbed / 1000,Ybed / 1000,GM_negative,levels=[0.5, 1.5],colors='lightgrey',zorder=20)
+                ### No masking of detached areas (GM<0) anymore: friction is not forced to zero there but modulated by max(0,(h0-h)/h0)
+                CS1 = ax.contourf(Xbed / 1000, Ybed / 1000, VarToMask , levels=clevs, cmap=cmap, norm = norm, extend='both', alpha=0.7,antialiased=True, zorder=2)
                 ### At floating areas (GM <0), make a contour
                 CS1_GLcontour = ax.contour(Xbed / 1000, Ybed / 1000, GM, levels=[-0.01], colors='black',linewidths=0.8, linestyles='-',zorder=21)
             else:

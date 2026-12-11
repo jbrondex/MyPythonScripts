@@ -87,10 +87,10 @@ def Interpolate_field(df, field_name, x, y): ###Returned field interpolated from
 if __name__ == "__main__":
     #### SCRIPT PARAMETERS ###
     ### Parameter of Simulation of interest ###
-    Cvalue= 0.28
-    dcvalue = 5.0
-    h0value = 0.3 ##in m
-    Asvalue = 37000 ##in m a-1 MPa-n
+    Cvalue= 0.16
+    dcvalue = 10.0
+    h0value = 0.8 ##in m
+    Asvalue = 20000 ##in m a-1 MPa-n
     Year = '2025'
     StartSimuDay = 16 ####Day of May 2025 corresponding to simulation start
     SimuDuration = 15 ###Simu duration in days
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     LineSize_FullOverloadCase = 2.4
     ###Broken y-axis for last subplot
     ylim_low = (0, 40)  ##lower panel: early days
-    ylim_high = (160, 220)  ##upper panel: collapse
+    ylim_high = (200, 300)  ##upper panel: collapse
     HeightRatios_Broken = [1, 2]  ##[upper, lower]: more room for the lower panel
     gap = 0.017 ###gap between the two panels, in fraction of figure height
     #### Do we want to plot the cases for which overload is stopped on a given day ?
@@ -140,7 +140,7 @@ if __name__ == "__main__":
     SaveDpi = 300   ##resolution of the png (the pdf is vectorial)
     Pathroot_Save = Path('/home/brondexj/Documents/Expertises/Blatten/FiguresForDiscussions/Figures_PROD_Juillet2026/Figures_Paper_Draf1')
     HatchTag = 'WithHatches' if IsHatches else 'NoHatches'
-    Filename_Save = 'Fig_Paper_Draft5_Line1{}_Line2{}_Line3AbsVeloCut_{}'.format(variablesToMap[0], variablesToMap[1], HatchTag)
+    ###Filename_Save is built further below (after str_Cvalue, str_dcvalue, str_h0value, str_Asvalue are defined)
 
     ########################
     ###TREAT OBSERVATIONS###
@@ -167,8 +167,10 @@ if __name__ == "__main__":
     Filename_Timelapse = 'VelocitiesFromTimelapse.csv'
     Df_Timelapse = pd.read_csv(Pathroot_Timelapse.joinpath(Filename_Timelapse), header=0, names=Col_Name_Timelapse)
     ###Get the mean time between two images used to compute velocities
-    Df_Timelapse['t0'] = pd.to_datetime(Df_Timelapse['t0'], utc=True)
-    Df_Timelapse['t1'] = pd.to_datetime(Df_Timelapse['t1'], utc=True)
+    ###Time-lapse times are given in UTC, whereas the time axis (radar, collapse time, model by convention) is local time (CEST = UTC+2)
+    TimelapseShift_Hours = 2.0
+    Df_Timelapse['t0'] = pd.to_datetime(Df_Timelapse['t0'], utc=True).dt.tz_localize(None) + pd.Timedelta(hours=TimelapseShift_Hours)
+    Df_Timelapse['t1'] = pd.to_datetime(Df_Timelapse['t1'], utc=True).dt.tz_localize(None) + pd.Timedelta(hours=TimelapseShift_Hours)
     Df_Timelapse['t_mid'] = Df_Timelapse['t0'] + (Df_Timelapse['t1'] - Df_Timelapse['t0']) / 2
 
     ###Load glacier contour
@@ -264,6 +266,9 @@ if __name__ == "__main__":
     else:
         x, y = str(float(h0value)).split(".")
         str_h0value = f"h0{x}dot{y}m"
+
+    ###Name of saved figure built from the simulation parameters prescribed at the beginning of the script
+    Filename_Save = 'Fig_Paper_Draft7_Line1{}_Line2{}_Line3AbsVeloCut_{}_SimuC{}_{}_{}_{}'.format(variablesToMap[0], variablesToMap[1], HatchTag, str_Cvalue, str_dcvalue, str_h0value, str_Asvalue)
 
     ####definition of time limits from simu parameters
     t0 = pd.Timestamp("2025-05-{} 00:00".format(StartSimuDay))
@@ -624,7 +629,7 @@ if __name__ == "__main__":
             Point = Points_Timelapse[Points_Timelapse_Id-1]
             subset2 = Df_ModelInterpAtTimeLapsePoints[Df_ModelInterpAtTimeLapsePoints['Point_id'] == Points_Timelapse_Id]
             subset_Obs = Df_Timelapse[(Df_Timelapse['X0'] == Point[0]) & (Df_Timelapse['Y0'] == Point[1])]
-            ax.scatter(subset_Obs['t_mid'],subset_Obs['horizontal_velo'], color=colstar, s=20)
+            ax.scatter(subset_Obs['t_mid'],subset_Obs['horizontal_velo'], color=colstar, s=45, zorder=25)
             ax.plot(subset2['Date'],subset2['u_interp_norm'] / 365, color='k',linestyle='-',linewidth=LineSize_FullOverloadCase)
         ###Add vertical line for collapse day
         ax.axvline(CollapseTime, linestyle='--', linewidth=2.7, color='r')

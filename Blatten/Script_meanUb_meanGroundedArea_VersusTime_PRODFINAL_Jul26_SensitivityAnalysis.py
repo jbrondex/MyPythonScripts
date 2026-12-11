@@ -18,6 +18,8 @@ Figures produced:
     Fig 3 : mean front velocity projected in radar line-of-sight vs radar
     Fig 4 : fraction of grounded area vs time
     Fig 5 : surface velocity at selected time-lapse point(s) + front velocity vs observations
+    Fig 6 : cumulated ice outflow through the front (BC 2) vs time (from the _masscons.dat file written by SaveScalars).
+            Black dot: time at which the cumulated outflow equals the initial ice volume of the domain (whole glacier gone)
 """
 
 ################################################################################
@@ -42,10 +44,10 @@ PATHROOT_OBS = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_
 
 ###Default values: used for any key not given in a simulation entry
 DEFAULTS = dict(
-    C=0.3,          # friction coefficient [-]
+    C=0.2,          # friction coefficient [-]
     dc=5.0,         # [m]
     h0=0.3,         # [m]
-    As=37000,       # [m a-1 MPa-3]
+    As=30000,       # [m a-1 MPa-3]
     start_day=16,   # day of May 2025 at which the simu starts
     stopload_day=23,  # last day of loading (May 2025)
     stop_day=31,    # day of May 2025 at which the simu stops
@@ -56,18 +58,26 @@ DEFAULTS = dict(
 ###Optional keys: 'label' (legend entry, otherwise built automatically from the parameters that vary),
 ###               'color', 'linewidth', 'filename' (overrides the file name convention), 'pathroot'.
 SIMULATIONS = [
-    dict(C=0.26),
-    dict(C=0.28),
-    dict(C=0.29),
-    dict(C=0.30),
-    # dict(C=0.25, dc=15, h0=0.1),
-    # dict(C=0.25, dc=7,  h0=0.8),
-    # dict(C=0.25, As=20000),
+    # dict(C=0.2, dc=5.0, h0=0.3, As=12000),
+    # dict(C=0.18, dc=6.0, h0=0.4, As=12000),
+    # dict(C=0.16, dc=7.0, h0=0.5, As=12000),
+    # dict(C=0.19, dc=8.0, h0=0.6, As=20000),
+    # dict(C=0.17, dc=9.0, h0=0.7, As=20000),
+    # dict(C=0.16, dc=10.0, h0=0.8, As=20000)
+    dict(C=0.15),
+    dict(C=0.16),
+    dict(C=0.17),
+    dict(C=0.18),
+    dict(C=0.19),
+    dict(C=0.20)#,
+    # dict(C=0.28, dc=5.0, h0=0.3, As=37000),
+    # dict(label=r'Stabilization corrected$', filename='MyBirch_C016_dc10m_h008m_As20000_Start16May_StopLoad23May_Stop31May_CorrStabFS__bed.dat'),
+    # dict(label=r'Stabilization uncorrected$', filename='MyBirch_C016_dc10m_h008m_As20000_Start16May_StopLoad23May_Stop31May__bed.dat')
     # dict(label='RS As=12000', filename='MyBirch_RS_C03_dc5m_tsp001d_Start16May_StopLoad23May_Stop31May_As12000__bed.dat'),
 ]
 
 ###Optionally add the reference simulation with no friction over detached areas
-INCLUDE_NOFRICTION_REF = True
+INCLUDE_NOFRICTION_REF = False
 PATHROOT_SIMU_NOFRICTION = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/4_PRONO_PROGRESSIVELOAD_FS_NoGMLat/GlacierOut/')
 NOFRICTION_REF = dict(
     label='No friction over detached areas ($C$ = 0.3)',
@@ -81,14 +91,29 @@ NOFRICTION_REF = dict(
 SIMU_DURATION = 15   ###x-axis extent in days from the (earliest) simulation start
 LINEWIDTH = 3.0
 COLORMAP = 'viridis'  ###used when no 'color' is given and there are more than 10 simulations (tab10 otherwise)
-YLIMS = dict(ub=(0, 40), timelapse=(0, 200), front=(0, 40), grounded=(0, 1), fig5=(0, 100))
+YLIMS = dict(ub=(0, 40), timelapse=(0, 200), front=(0, 40), grounded=(0, 1), fig5=(0, 100), frontout=(0, 6))
 ###Ids of time-lapse points (among 1, 2, 3, 4) displayed in Fig 5
 POINTS_TIMELAPSE_IDS_FIG5 = [3]
+
+###BATCH MODE: if True, SIMULATIONS above is ignored. For each As and each (dc, h0), all values of BATCH_C are
+###compared and Figs 3, 4 and 5 are saved (no display) in BATCH_SAVE_ROOT/Figs_SensitivityTestsDec2026_As{As}/
+BATCH_MODE = True
+BATCH_AS = [12000, 20000, 30000]
+BATCH_DC_H0 = [(5, 0.3), (6, 0.4), (7, 0.5), (8, 0.6), (9, 0.7), (10, 0.8)]
+BATCH_C = [0.15, 0.16, 0.17, 0.18, 0.19, 0.20]
+BATCH_SAVE_ROOT = Path('/home/brondexj/Documents/Expertises/Blatten/FiguresForDiscussions/Figures_PROD_Juillet2026')
+SAVE_FIGSIZE = (19.2, 9.97)  ###inches, at SAVE_DPI -> 1920 x 997 px (same as previously saved figures)
+SAVE_DPI = 100
+###Saved figures: key of figure -> prefix of file name
+SAVE_PREFIXES = {'fig3': 'VelocityAtFront', 'fig4': 'GroundedAreaFraction', 'fig5': 'VelocityAtTimeLapsePointsAndAtFront',
+                 'fig6': 'CumulatedOutflowAtFront'}
 
 ###Fixed data
 COLLAPSE_TIME = pd.Timestamp("2025-05-28 15:30")
 RADAR_POSITION = np.array([2628689, 1141335, 1794])  ##xradar, yradar, zradar
 LAST_RELIABLE_RADAR = pd.Timestamp("2025-05-25 06:00")  ###Radar data not reliable after 6 am on 25 May 25
+###Time-lapse times are given in UTC, whereas the time axis (radar, collapse time, model by convention) is local time (CEST = UTC+2)
+TIMELAPSE_SHIFT_HOURS = 2.0
 POINTS_TIMELAPSE = np.array([[2630784, 1139171], [2630758, 1139194], [2630712, 1139233], [2630681, 1139269]])
 COLORS_POINTS_TIMELAPSE = ['blue', 'orange', 'g', 'r', '#cc00cc']
 
@@ -165,6 +190,10 @@ def process_simulation(sim):
     """Load a bed .dat file and compute all time series needed for the figures."""
     filepath = Path(sim['pathroot']).joinpath(sim['filename'])
     print('Opening file:', filepath.name)
+    # ###To remove later
+    # import io
+    # raw = filepath.read_bytes().replace(b'\x00', b'')
+    # df = pd.read_csv(io.BytesIO(raw), names=COL_NAME, sep=r'\s+', on_bad_lines='skip')
     df = pd.read_csv(filepath, names=COL_NAME, sep=r'\s+')
     t0 = pd.Timestamp(f"2025-05-{sim['start_day']} 00:00")
     df['Date'] = t0 + pd.to_timedelta(sim['timestep'] * df['Timestep'] * 365, unit='D')
@@ -198,6 +227,29 @@ def process_simulation(sim):
         for pid, (u_i, v_i) in enumerate(uv, start=1):
             rows.append({'Date': t, 'Point_id': pid, 'u_interp_norm': np.hypot(u_i, v_i) / 365})  ### m/day
     out['timelapse'] = pd.DataFrame(rows)
+
+    ####CUMULATED ICE OUTFLOW THROUGH THE FRONT from the _masscons.dat file (SaveScalars, one line per timestep):
+    ####col 1 = timestep, col 2 = volume of the (deformed) mesh [m3] (MPI sum),
+    ####col 4 = convective flux of Flow Solution through BC 2 (front) [m3/a], positive OUTWARD (Elmer convention)
+    ####During the collapse, the loss of volume is closely balanced by the outflow at the front. After the collapse,
+    ####the outflow keeps increasing (the 2 m minimum-thickness layer is continuously refilled): not physical.
+    massfile = filepath.with_name(filepath.name.replace('_bed.dat', '_masscons.dat'))
+    out['front_out'], out['t_gone'], out['V0'] = None, None, None
+    if massfile.is_file():
+        mc = pd.read_csv(massfile, sep=r'\s+', header=None, usecols=[0, 1, 3], names=['Timestep', 'Volume', 'FluxFront'])
+        dates = t0 + pd.to_timedelta(sim['timestep'] * mc['Timestep'] * 365, unit='D')
+        cum_front = (mc['FluxFront'] * sim['timestep']).cumsum().values / 1e6  ### Mm3, > 0 = ice leaving the domain
+        V0 = mc['Volume'].iloc[0] / 1e6  ### initial ice volume of the domain [Mm3]
+        out['front_out'] = pd.Series(cum_front, index=dates)
+        out['V0'] = V0
+        ###First time at which the cumulated outflow reaches V0 (linear interpolation between timesteps)
+        k = np.nonzero(cum_front >= V0)[0]
+        if len(k) > 0 and k[0] > 0:
+            k = k[0]
+            frac = (V0 - cum_front[k - 1]) / (cum_front[k] - cum_front[k - 1])
+            out['t_gone'] = dates.iloc[k - 1] + frac * (dates.iloc[k] - dates.iloc[k - 1])
+    else:
+        print(f"WARNING: masscons file not found, no front outflow for: {massfile.name}")
     return out
 
 
@@ -214,11 +266,10 @@ def load_observations():
     ####### TimeLapse Velocities ####
     col_tl = ['X0', 'Y0', 't0', 't1', 'horizontal_velo', 'sigma']
     tl = pd.read_csv(PATHROOT_OBS.joinpath('VelocitiesFromTimelapse.csv'), header=0, names=col_tl)
-    tl['t0'] = pd.to_datetime(tl['t0'], utc=True)
-    tl['t1'] = pd.to_datetime(tl['t1'], utc=True)
+    ###Time-lapse times are given in UTC: drop tz info (model dates are tz-naive) and shift to local time
+    for c in ['t0', 't1']:
+        tl[c] = pd.to_datetime(tl[c], utc=True).dt.tz_localize(None) + pd.Timedelta(hours=TIMELAPSE_SHIFT_HOURS)
     tl['t_mid'] = tl['t0'] + (tl['t1'] - tl['t0']) / 2
-    ###Model dates are tz-naive: drop tz info so that both can share the same axis
-    tl['t_mid'] = tl['t_mid'].dt.tz_localize(None)
     return radar, tl
 
 
@@ -258,14 +309,10 @@ def new_fig(ylabel, title, figsize=(15, 12)):
 ################################################################################
 # MAIN #####
 ################################################################################
-if __name__ == "__main__":
-    for pid in POINTS_TIMELAPSE_IDS_FIG5:
-        if pid not in {1, 2, 3, 4}:
-            raise ValueError(f"Invalid time-lapse point id {pid}: should be 1, 2, 3 or 4.")
-
-    all_simulations = SIMULATIONS + ([NOFRICTION_REF] if INCLUDE_NOFRICTION_REF else [])
+def make_figures(simulations, Df_Radar, Df_Timelapse):
+    """Build Figs 1 to 5 for a list of simulations. Returns a dict of figures."""
+    all_simulations = simulations + ([NOFRICTION_REF] if INCLUDE_NOFRICTION_REF else [])
     sims, common_title = complete_simulations(all_simulations)
-    Df_Radar, Df_Timelapse = load_observations()
 
     ###Process all simulations (skip missing files with a warning)
     results = []
@@ -292,12 +339,18 @@ if __name__ == "__main__":
     fig4, ax4 = new_fig('Grounded Area', 'Fraction of grounded area')
     ###~~~~~~~ FIG 5 : surface velocity at selected point(s) + front velocity ~~~~~~~
     fig5, ax5 = new_fig(r'Ice velocity [m d$^{-1}$]', common_title)
+    ###~~~~~~~ FIG 6 : ice volume of the domain ~~~~~~~
+    fig6, ax6 = new_fig(r'Cumulated outflow at front [$10^6$ m$^3$]', 'Cumulated ice outflow through the front')
 
     for sim, res in results:
         kw = dict(color=sim['color'], linewidth=sim['linewidth'])
         ax1.plot(res['mean_ub'].index, res['mean_ub'], label=sim['label'], linestyle='-', **kw)
         ax3.plot(res['mean_uf_radar'].index, res['mean_uf_radar'], label=sim['label'], linestyle='-', **kw)
         ax4.plot(res['grounded_ratio'].index, res['grounded_ratio'], label=sim['label'], linestyle='-', **kw)
+        if res['front_out'] is not None:
+            ax6.plot(res['front_out'].index, res['front_out'], label=sim['label'], linestyle='-', **kw)
+            if res['t_gone'] is not None:
+                ax6.scatter([res['t_gone']], [res['V0']], color='k', s=90, zorder=10)
         for pid, ax in enumerate(axs2, start=1):
             sub = res['timelapse'][res['timelapse']['Point_id'] == pid]
             ax.plot(sub['Date'], sub['u_interp_norm'], label=sim['label'], linestyle='-', **kw)
@@ -327,17 +380,28 @@ if __name__ == "__main__":
     format_time_axis(ax3, t0, tf, YLIMS['front'])
     format_time_axis(ax4, t0, tf, YLIMS['grounded'])
     format_time_axis(ax5, t0, tf, YLIMS['fig5'])
+    format_time_axis(ax6, t0, tf, YLIMS['frontout'])
     for ax in axs2:
         format_time_axis(ax, t0, tf, YLIMS['timelapse'])
-    for ax in (ax1, ax3, ax4, ax5, *axs2):
+    for ax in (ax1, ax3, ax4, ax5, ax6, *axs2):
         add_collapse_line(ax)
 
     ###Legends
     for ax, loc in ((ax1, 'upper left'), (ax3, 'upper left'), (ax4, 'lower left')):
         ax.legend(fontsize=18, loc=loc)
+    ###Fig 6: initial ice volume (horizontal line), color legend (which simu) + marker legend
+    V0s = [res['V0'] for _, res in results if res['V0'] is not None]
+    if V0s:
+        ax6.axhline(np.mean(V0s), color='grey', linestyle='--', linewidth=2)
+    leg6 = ax6.legend(fontsize=18, loc='upper left')
+    ax6.add_artist(leg6)
+    ax6.legend(handles=[
+        Line2D([], [], color='grey', linestyle='--', linewidth=2, label='Initial ice volume of the domain'),
+        Line2D([], [], color='k', marker='o', markersize=10, linestyle='none', label='Whole initial volume evacuated'),
+    ], fontsize=18, loc='center left')
     axs2[0].legend(fontsize=14, loc='upper left')
     if suptitle:
-        for fig in (fig1, fig2, fig3, fig4):
+        for fig in (fig1, fig2, fig3, fig4, fig6):
             fig.suptitle(suptitle, fontsize=20)
 
     ###Fig 5: style legend (what) + color legend (which simu)
@@ -352,4 +416,34 @@ if __name__ == "__main__":
     ax5.add_artist(leg5a)
     ax5.legend(handles=sim_handles, fontsize=18, loc='center left')
 
-    plt.show()
+    return dict(fig1=fig1, fig2=fig2, fig3=fig3, fig4=fig4, fig5=fig5, fig6=fig6)
+
+
+if __name__ == "__main__":
+    for pid in POINTS_TIMELAPSE_IDS_FIG5:
+        if pid not in {1, 2, 3, 4}:
+            raise ValueError(f"Invalid time-lapse point id {pid}: should be 1, 2, 3 or 4.")
+    Df_Radar, Df_Timelapse = load_observations()
+
+    if not BATCH_MODE:
+        make_figures(SIMULATIONS, Df_Radar, Df_Timelapse)
+        plt.show()
+    else:
+        for As in BATCH_AS:
+            save_dir = BATCH_SAVE_ROOT / f'Figs_SensitivityTestsDec2026_As{As}'
+            save_dir.mkdir(parents=True, exist_ok=True)
+            for dc, h0 in BATCH_DC_H0:
+                print(f"\n===== As = {As}, dc = {dc:g} m, h0 = {h0:g} m =====")
+                sims = [dict(C=C, dc=dc, h0=h0, As=As) for C in BATCH_C]
+                try:
+                    figs = make_figures(sims, Df_Radar, Df_Timelapse)
+                except RuntimeError as err:
+                    print(f"WARNING: {err} -> figures not produced")
+                    continue
+                tag = f"As{As}_dc{dc:g}m_h{int(round(h0 * 100)):03d}cm_SensitivityToC"
+                for key, prefix in SAVE_PREFIXES.items():
+                    figs[key].set_size_inches(*SAVE_FIGSIZE)
+                    out = save_dir / f"{prefix}_{tag}.png"
+                    figs[key].savefig(out, dpi=SAVE_DPI)
+                    print('Saved:', out)
+                plt.close('all')
