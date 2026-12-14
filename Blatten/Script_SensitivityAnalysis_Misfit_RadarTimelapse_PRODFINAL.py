@@ -69,15 +69,15 @@ PATH_FIGURES = Path(__file__).resolve().parent
 
 ###Parameter space explored
 AS_VALUES = [12000, 20000, 30000]
-C_VALUES = [0.15, 0.16, 0.17, 0.18, 0.19, 0.20]
-DC_H0_PAIRS = [(5, 0.3), (6, 0.4), (7, 0.5), (8, 0.6), (9, 0.7), (10, 0.8)]  ###(dc [m], h0 [m])
+C_VALUES = [0.15, 0.16, 0.17, 0.18, 0.19, 0.20, 0.21, 0.22, 0.23]
+DC_H0_PAIRS = [(3, 0.1), (4, 0.2), (5, 0.3), (6, 0.4), (7, 0.5), (8, 0.6), (9, 0.7), (10, 0.8)]  ###(dc [m], h0 [m])
 ###Fixed simulation settings
 START_DAY, STOPLOAD_DAY, STOP_DAY = 16, 23, 31  ###days of May 2025
 TIMESTEP = 0.01 / 365  ###time step size IN YEARS
 
 ###Extraction options
 FORCE_EXTRACTION = False  ###True: re-read the .dat files even if already in cache
-N_WORKERS = 3             ###parallel reads (locally I/O bound on BETTIK mount; on a dahu compute node, can be raised to the number of cores requested)
+N_WORKERS = 10             ###parallel reads (locally I/O bound on BETTIK mount; on a dahu compute node, can be raised to the number of cores requested)
 
 ###Time-lapse times are given in UTC, whereas the time axis (radar, collapse time, model by convention) is local time (CEST = UTC+2)
 TIMELAPSE_SHIFT_HOURS = 2.0
