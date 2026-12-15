@@ -11,6 +11,8 @@ For each simulation, the output file name is rebuilt from its parameters followi
     MyBirch_C{C}_dc{dc}m_h0{h0}m_As{As}_Start{start}May_StopLoad{stopload}May_Stop{stop}May__bed.dat
 e.g. C=0.29, dc=5, h0=0.3, As=37000 -> MyBirch_C029_dc5m_h003m_As37000_Start16May_StopLoad23May_Stop31May__bed.dat
 A 'filename' key can be given to bypass this convention for files that do not follow it.
+A 'simu_dir' key gives the name of the setup directory (in PATHROOT_PROD) where the file is searched (in its
+GlacierOut/ subdirectory); default: DEFAULT_SIMU_DIR. A 'suffix' key adds a suffix before '__bed.dat' (e.g. '_Lg').
 
 Figures produced:
     Fig 1 : mean basal velocity <ub> vs time (+ radar)
@@ -38,8 +40,10 @@ from scipy.interpolate import LinearNDInterpolator
 ################################################################################
 # USER INPUTS #####
 ################################################################################
-###Directory containing the simulation outputs
-PATHROOT_SIMU = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/6_PRONO_PROGRESSIVELOAD_FS_NoGMLat_PARAMETERIZEDFRICTION/GlacierOut/')
+###Directory containing the simulation outputs: PATHROOT_PROD / <simu_dir> / GlacierOut
+PATHROOT_PROD = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026')
+DEFAULT_SIMU_DIR = '6_PRONO_PROGRESSIVELOAD_FS_NoGMLat_PARAMETERIZEDFRICTION'  ###used when 'simu_dir' is not given
+PATHROOT_SIMU = PATHROOT_PROD / DEFAULT_SIMU_DIR / 'GlacierOut'
 PATHROOT_OBS = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/Obs/')
 
 ###Default values: used for any key not given in a simulation entry
@@ -52,24 +56,34 @@ DEFAULTS = dict(
     stopload_day=23,  # last day of loading (May 2025)
     stop_day=31,    # day of May 2025 at which the simu stops
     timestep=0.01 / 365,  # time step size IN YEARS
+    suffix='',      # suffix of the file name before '__bed.dat' (e.g. '_Lg')
 )
 
 ###List of simulations to compare. Only the keys that differ from DEFAULTS need to be given.
 ###Optional keys: 'label' (legend entry, otherwise built automatically from the parameters that vary),
-###               'color', 'linewidth', 'filename' (overrides the file name convention), 'pathroot'.
+###               'color', 'linewidth', 'filename' (overrides the file name convention),
+###               'simu_dir' (name of the setup directory in PATHROOT_PROD, default DEFAULT_SIMU_DIR),
+###               'pathroot' (full path of the directory containing the file, overrides 'simu_dir').
+###e.g. same simu in two setups:
+###    dict(C=0.16, dc=10.0, h0=0.8, As=20000),
+###    dict(C=0.16, dc=10.0, h0=0.8, As=20000, simu_dir='7_PRONO_PROGRESSIVELOAD_PARAMETERIZEDFRICTION_REFSIMU_2025', suffix='_Lg'),
 SIMULATIONS = [
-    # dict(C=0.2, dc=5.0, h0=0.3, As=12000),
-    # dict(C=0.18, dc=6.0, h0=0.4, As=12000),
-    # dict(C=0.16, dc=7.0, h0=0.5, As=12000),
-    # dict(C=0.19, dc=8.0, h0=0.6, As=20000),
-    # dict(C=0.17, dc=9.0, h0=0.7, As=20000),
-    # dict(C=0.16, dc=10.0, h0=0.8, As=20000)
-    dict(C=0.15),
-    dict(C=0.16),
-    dict(C=0.17),
-    dict(C=0.18),
-    dict(C=0.19),
-    dict(C=0.20)#,
+    dict(C=0.2, dc=5.0, h0=0.3, As=12000),
+    dict(C=0.18, dc=6.0, h0=0.4, As=12000),
+    dict(C=0.16, dc=7.0, h0=0.5, As=12000),
+    dict(C=0.21, dc=7.0, h0=0.5, As=20000),
+    dict(C=0.19, dc=8.0, h0=0.6, As=20000),
+    dict(C=0.18, dc=9.0, h0=0.7, As=20000),
+    dict(C=0.17, dc=9.0, h0=0.7, As=20000),
+    dict(C=0.16, dc=10.0, h0=0.8, As=20000),
+    dict(C=0.2, dc=10.0, h0=0.8, As=30000),
+    dict(C=0.21, dc=9.0, h0=0.7, As=30000)    
+    # dict(C=0.15),
+    # dict(C=0.16),
+    # dict(C=0.17),
+    # dict(C=0.18),
+    # dict(C=0.19),
+    # dict(C=0.20)#,
     # dict(C=0.28, dc=5.0, h0=0.3, As=37000),
     # dict(label=r'Stabilization corrected$', filename='MyBirch_C016_dc10m_h008m_As20000_Start16May_StopLoad23May_Stop31May_CorrStabFS__bed.dat'),
     # dict(label=r'Stabilization uncorrected$', filename='MyBirch_C016_dc10m_h008m_As20000_Start16May_StopLoad23May_Stop31May__bed.dat')
@@ -97,7 +111,7 @@ POINTS_TIMELAPSE_IDS_FIG5 = [3]
 
 ###BATCH MODE: if True, SIMULATIONS above is ignored. For each As and each (dc, h0), all values of BATCH_C are
 ###compared and Figs 3, 4 and 5 are saved (no display) in BATCH_SAVE_ROOT/Figs_SensitivityTestsDec2026_As{As}/
-BATCH_MODE = True
+BATCH_MODE = False ##True
 BATCH_AS = [12000, 20000, 30000]
 BATCH_DC_H0 = [(5, 0.3), (6, 0.4), (7, 0.5), (8, 0.6), (9, 0.7), (10, 0.8)]
 BATCH_C = [0.15, 0.16, 0.17, 0.18, 0.19, 0.20]
@@ -152,7 +166,7 @@ def fmt_dc(dc):
 
 def build_filename(p):
     return (f"MyBirch_C{fmt_noDot(p['C'])}_dc{fmt_dc(p['dc'])}m_h0{fmt_noDot(p['h0'])}m_As{int(p['As'])}"
-            f"_Start{p['start_day']}May_StopLoad{p['stopload_day']}May_Stop{p['stop_day']}May__bed.dat")
+            f"_Start{p['start_day']}May_StopLoad{p['stopload_day']}May_Stop{p['stop_day']}May{p['suffix']}__bed.dat")
 
 
 def fmt_value(x):
@@ -171,9 +185,11 @@ def complete_simulations(simulations):
         cmap_colors = plt.get_cmap('tab10').colors
     else:
         cmap_colors = plt.get_cmap(COLORMAP)(np.linspace(0, 0.95, len(param_sims)))
+    ###If simulations come from different setup directories, the directory name is added to the automatic labels
+    several_dirs = len({s.get('simu_dir', DEFAULT_SIMU_DIR) for s in param_sims}) > 1
     i_color = 0
     for s in sims:
-        s.setdefault('pathroot', PATHROOT_SIMU)
+        s.setdefault('pathroot', PATHROOT_PROD / s.get('simu_dir', DEFAULT_SIMU_DIR) / 'GlacierOut')
         s.setdefault('filename', build_filename(s))
         if 'color' not in s:
             s['color'] = cmap_colors[i_color % len(cmap_colors)]
@@ -182,6 +198,8 @@ def complete_simulations(simulations):
         if 'label' not in s:
             keys = varying if varying else ['C']
             s['label'] = ', '.join(f"{PARAM_DISPLAY[k][0]} = {fmt_value(s[k])}{PARAM_DISPLAY[k][1]}" for k in keys)
+            if several_dirs and not s.get('reference', False):
+                s['label'] += f" [{s.get('simu_dir', DEFAULT_SIMU_DIR)}]"
     title = ', '.join(f"{PARAM_DISPLAY[k][0]} = {fmt_value(sims[0][k])}{PARAM_DISPLAY[k][1]}" for k in common)
     return sims, title
 
