@@ -75,7 +75,7 @@ if __name__ == "__main__":
     SimuDuration = 10 ###Simu duration in days
     t0 = pd.Timestamp("2025-05-{} 00:00".format(StartSimuDay))
     tf = t0 + pd.Timedelta(days=SimuDuration)
-    CollapseTime = pd.Timestamp("2025-05-28 15:30")
+    CollapseTime = pd.Timestamp("2025-05-28 15:24")
     EndOfLoadingDay = 23
     ###Coordinate of bed point at which we want to plot the variables vs time (this is done in the other python script)
     xplot = [2630580, 2630620.9, 2630653.6]
