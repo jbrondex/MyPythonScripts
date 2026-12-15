@@ -68,16 +68,16 @@ DEFAULTS = dict(
 ###    dict(C=0.16, dc=10.0, h0=0.8, As=20000),
 ###    dict(C=0.16, dc=10.0, h0=0.8, As=20000, simu_dir='7_PRONO_PROGRESSIVELOAD_PARAMETERIZEDFRICTION_REFSIMU_2025', suffix='_Lg'),
 SIMULATIONS = [
-    dict(C=0.2, dc=5.0, h0=0.3, As=12000),
-    dict(C=0.18, dc=6.0, h0=0.4, As=12000),
     dict(C=0.16, dc=7.0, h0=0.5, As=12000),
-    dict(C=0.21, dc=7.0, h0=0.5, As=20000),
-    dict(C=0.19, dc=8.0, h0=0.6, As=20000),
-    dict(C=0.18, dc=9.0, h0=0.7, As=20000),
-    dict(C=0.17, dc=9.0, h0=0.7, As=20000),
-    dict(C=0.16, dc=10.0, h0=0.8, As=20000),
-    dict(C=0.2, dc=10.0, h0=0.8, As=30000),
-    dict(C=0.21, dc=9.0, h0=0.7, As=30000)    
+    dict(C=0.21, dc=7.0, h0=0.5, As=12000),
+    dict(C=0.24, dc=7.0, h0=0.5, As=12000),
+    # dict(C=0.21, dc=7.0, h0=0.5, As=20000),
+    # dict(C=0.19, dc=8.0, h0=0.6, As=20000),
+    # dict(C=0.18, dc=9.0, h0=0.7, As=20000),
+    # dict(C=0.17, dc=9.0, h0=0.7, As=20000),
+    # dict(C=0.16, dc=10.0, h0=0.8, As=20000),
+    # dict(C=0.2, dc=10.0, h0=0.8, As=30000),
+    # dict(C=0.21, dc=9.0, h0=0.7, As=30000)    
     # dict(C=0.15),
     # dict(C=0.16),
     # dict(C=0.17),
@@ -123,7 +123,7 @@ SAVE_PREFIXES = {'fig3': 'VelocityAtFront', 'fig4': 'GroundedAreaFraction', 'fig
                  'fig6': 'CumulatedOutflowAtFront'}
 
 ###Fixed data
-COLLAPSE_TIME = pd.Timestamp("2025-05-28 15:30")
+COLLAPSE_TIME = pd.Timestamp("2025-05-28 15:24")
 RADAR_POSITION = np.array([2628689, 1141335, 1794])  ##xradar, yradar, zradar
 LAST_RELIABLE_RADAR = pd.Timestamp("2025-05-25 06:00")  ###Radar data not reliable after 6 am on 25 May 25
 ###Time-lapse times are given in UTC, whereas the time axis (radar, collapse time, model by convention) is local time (CEST = UTC+2)
