@@ -199,7 +199,7 @@ if __name__ == "__main__":
     ####definition of time limits from simu parameters
     t0 = pd.Timestamp("2025-05-{} 00:00".format(StartSimuDay))
     tf = t0 + pd.Timedelta(days=SimuDuration)
-    CollapseTime = pd.Timestamp("2025-05-28 15:30")
+    CollapseTime = pd.Timestamp("2025-05-28 15:24")
 
     ####NOW LOAD DATA CORRESPONDING TO PRONOSTIC RUNS WITH OVERLOAD
     if Year == '2025':

@@ -76,7 +76,7 @@ if __name__ == "__main__":
     EndOfLoadingDays = [19,20,21,22,23]
     t0 = pd.Timestamp("2025-05-{} 00:00".format(StartSimuDay))
     tf = t0 + pd.Timedelta(days=SimuDuration)
-    CollapseTime = pd.Timestamp("2025-05-28 15:30")
+    CollapseTime = pd.Timestamp("2025-05-28 15:24")
     #EndOfLoadingDays = [23]
     # colors = ['c'] #['c','r','m']##,'b', 'k']
     ###In this order: blue/orange/green/brown/purple/grey/red/yellow

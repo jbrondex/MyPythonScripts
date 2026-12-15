@@ -79,7 +79,7 @@ if __name__ == "__main__":
     EndOfLoadingDays = 23
     t0 = pd.Timestamp("2025-05-{} 00:00".format(StartSimuDay))
     tf = t0 + pd.Timedelta(days=SimuDuration)
-    CollapseTime = pd.Timestamp("2025-05-28 15:30")
+    CollapseTime = pd.Timestamp("2025-05-28 15:24")
 
     Col_Name = ['Timestep', 'Count', 'BC', 'NodeNumber', 'X', 'Y', 'Z', 'H', 'Normal Stress', 'theta_dagger', 'theta', 'taub','nodearea', 'fx', 'fy', 'fz', 'u', 'v', 'w', 'nx', 'ny', 'nz', 'Chi', 'GM']
     Pathroot_July26 = Path('/home/brondexj/BETTIK/BlattenEventAdri/MyRateAndStateSetup_PROD_FINAL_Juin2026/4_PRONO_PROGRESSIVELOAD_FS_NoGMLat/GlacierOut/.')
