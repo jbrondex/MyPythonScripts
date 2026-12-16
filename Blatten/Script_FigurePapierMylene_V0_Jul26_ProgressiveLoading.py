@@ -293,6 +293,27 @@ if __name__ == "__main__":
     Df_wholebed_bed = Df_wholebed.loc[Df_wholebed['BC'] == 3].copy()
     Df_wholebed_top = Df_wholebed.loc[Df_wholebed['BC'] == 4].copy()
 
+    ####MODELLED COLLAPSE TIME: first time at which the ice outflow through the front (BC 2) cumulated since the start
+    ####of the run equals the initial ice volume of the domain (same criterion as in the sensitivity / misfit scripts).
+    ####From the _masscons.dat file (SaveScalars): col 1 = timestep, col 2 = volume of the mesh [m3],
+    ####col 4 = convective flux through the front [m3/a], positive outward. None if not reached before the end of the run.
+    ModelledCollapseTime = None
+    Filename_MassCons = Filename.replace('__bed.dat', '__masscons.dat')
+    if Pathroot.joinpath(Filename_MassCons).is_file():
+        Df_MassCons = pd.read_csv(Pathroot.joinpath(Filename_MassCons), sep=r'\s+', header=None, usecols=[0, 1, 3],
+                                  names=['Timestep', 'Volume', 'FluxFront'])
+        Dates_MassCons = t0 + pd.to_timedelta(Timestep_size * Df_MassCons['Timestep'] * 365, unit='D')
+        CumFrontOutflow = (Df_MassCons['FluxFront'] * Timestep_size).cumsum().values  ### m3
+        V0 = Df_MassCons['Volume'].iloc[0]
+        k = np.nonzero(CumFrontOutflow >= V0)[0]
+        if len(k) > 0 and k[0] > 0:
+            k = k[0]
+            frac = (V0 - CumFrontOutflow[k - 1]) / (CumFrontOutflow[k] - CumFrontOutflow[k - 1])
+            ModelledCollapseTime = Dates_MassCons.iloc[k - 1] + frac * (Dates_MassCons.iloc[k] - Dates_MassCons.iloc[k - 1])
+        print('Modelled collapse (whole initial ice volume evacuated through the front):', ModelledCollapseTime)
+    else:
+        print('WARNING: masscons file not found, no modelled collapse time:', Filename_MassCons)
+
     #####################################################################################################
     ###     PLOT MAPS OF VARIABLE OF INTEREST AT DAYS OF INTEREST FOR FIRST TWO LINES AND COLUMNS     ###
     #####################################################################################################
@@ -613,6 +634,16 @@ if __name__ == "__main__":
     ax.set_ylabel(r'Ice velocity [m d$^{-1}$]', fontsize=18)
     ax.yaxis.set_label_coords(-0.06, 0.75)  ##centre the label across both panels (adjust the x value)
 
+    CollapseCrossVisible = []  ###one boolean per cross: is it inside one of the two panels ?
+
+    def plot_collapse_cross(t, y):
+        """Black cross at (t, y) = modelled velocity at the modelled collapse time, on both panels (clipped: not
+        visible if y is outside the y ranges, e.g. velocities of several thousands m/d at the modelled collapse)."""
+        print(f'Modelled collapse cross: {t:%d %b %H:%M}, {y:.0f} m/d')
+        CollapseCrossVisible.append(bool(t0 <= t <= tf and (ylim_low[0] <= y <= ylim_low[1] or ylim_high[0] <= y <= ylim_high[1])))
+        for axx in (ax_top, ax20):
+            axx.scatter([t], [y], color='k', marker='x', s=150, linewidths=3, zorder=30)
+
     for ax in (ax_top, ax20):
         ###We plot Mean front velo in radar direction + Horizontal velocity at selected surface points ~~~~~~~~~~~~~~~
         ax.plot(Df_Radar['Date'], Df_Radar['mean_Fullfront'].abs() / 1000, color='b', linestyle='--',linewidth=LineSize_FullOverloadCase * 1.5, zorder=20)
@@ -631,6 +662,15 @@ if __name__ == "__main__":
             subset_Obs = Df_Timelapse[(Df_Timelapse['X0'] == Point[0]) & (Df_Timelapse['Y0'] == Point[1])]
             ax.scatter(subset_Obs['t_mid'],subset_Obs['horizontal_velo'], color=colstar, s=45, zorder=25)
             ax.plot(subset2['Date'],subset2['u_interp_norm'] / 365, color='k',linestyle='-',linewidth=LineSize_FullOverloadCase)
+            ###Black cross on the modelled curve at the modelled collapse time
+            if ModelledCollapseTime is not None and ax is ax_top:
+                y_col = np.interp(mdates.date2num(ModelledCollapseTime), mdates.date2num(subset2['Date']), subset2['u_interp_norm'] / 365)
+                plot_collapse_cross(ModelledCollapseTime, y_col)
+        ###Black cross on the modelled mean front velocity at the modelled collapse time
+        if ModelledCollapseTime is not None and ax is ax_top:
+            y_col = np.interp(mdates.date2num(ModelledCollapseTime), mdates.date2num(mean_uf_radarproj_by_time.index),
+                              mean_uf_radarproj_by_time.abs().values / 365)
+            plot_collapse_cross(ModelledCollapseTime, y_col)
         ###Add vertical line for collapse day
         ax.axvline(CollapseTime, linestyle='--', linewidth=2.7, color='r')
     ##the text only goes on the upper panel
@@ -761,6 +801,7 @@ if __name__ == "__main__":
             Line2D([0], [0],color=colstar,marker='o',linestyle='None',markersize=5,label='Observed velocity (surface point)'),
             Line2D([0], [0],color='b',linestyle='--',linewidth=LineSize_FullOverloadCase*1.5,label='Observed front velocity (radar)'),
             Line2D([0], [0],color='k',linestyle='--',linewidth=LineSize_FullOverloadCase,label='Modelled mean front velocity'),
+            Line2D([0], [0],color='k',marker='x',linestyle='None',markersize=9,markeredgewidth=2.5,label='Modelled collapse'),
             # Empty object used as a section title
             Line2D([], [],linestyle='None',label='Overload stopped on:'),
             Line2D([0], [0],color=ColorBlindFriendly_List[0],linestyle='-',linewidth=LineSizes[0],label='19 May'),
@@ -773,8 +814,12 @@ if __name__ == "__main__":
             Line2D([0], [0],color='k',linestyle='-',linewidth=LineSize_FullOverloadCase,label='Modelled velocity (surface point)'),
             Line2D([0], [0],color=colstar,marker='o',linestyle='None',markersize=5,label='Observed velocity (surface point)'),
             Line2D([0], [0],color='b',linestyle='--',linewidth=LineSize_FullOverloadCase*1.5,label='Observed front velocity (radar)'),
-            Line2D([0], [0],color='k',linestyle='--',linewidth=LineSize_FullOverloadCase,label='Modelled mean front velocity')
+            Line2D([0], [0],color='k',linestyle='--',linewidth=LineSize_FullOverloadCase,label='Modelled mean front velocity'),
+            Line2D([0], [0],color='k',marker='x',linestyle='None',markersize=9,markeredgewidth=2.5,label='Modelled collapse')
             ]
+    ###No legend entry for the modelled collapse if no cross is visible (outside the y ranges of both panels)
+    if not any(CollapseCrossVisible):
+        legend_handles = [h for h in legend_handles if h.get_label() != 'Modelled collapse']
     leg = ax_top.legend(
         handles=legend_handles,
         loc="upper left",
